@@ -55,7 +55,12 @@ class GrrConnector(BaseConnector):
         if response.status_code == 200:
             return RetVal(phantom.APP_SUCCESS, {})
 
-        return RetVal(action_result.set_status(phantom.APP_ERROR, "Empty response and no information in the header"), None)
+        return RetVal(
+            action_result.set_status(
+                phantom.APP_ERROR, "Empty response and no information in the header"
+            ),
+            None,
+        )
 
     def _process_html_response(self, response, action_result):
         # An html response, treat it like an error
@@ -82,7 +87,12 @@ class GrrConnector(BaseConnector):
             resp_json = r.text.lstrip(")]}'\n")
             resp_json = json.loads(resp_json)
         except Exception as e:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Unable to parse JSON response. Error: {e!s}"), None)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, f"Unable to parse JSON response. Error: {e!s}"
+                ),
+                None,
+            )
 
         # Please specify the status codes here
         if 200 <= r.status_code < 399:
@@ -126,7 +136,9 @@ class GrrConnector(BaseConnector):
 
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
 
-    def _make_rest_call(self, endpoint, action_result, headers=None, params=None, data=None, method="get"):
+    def _make_rest_call(
+        self, endpoint, action_result, headers=None, params=None, data=None, method="get"
+    ):
         config = self.get_config()
 
         resp_json = None
@@ -134,7 +146,9 @@ class GrrConnector(BaseConnector):
         try:
             request_func = getattr(requests, method)
         except AttributeError:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json)
+            return RetVal(
+                action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json
+            )
 
         # Create a URL to connect to
         url = self._base_url + endpoint + "?strip_type_info=1"
@@ -149,7 +163,12 @@ class GrrConnector(BaseConnector):
                 params=params,
             )
         except Exception as e:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Error Connecting to server. Details: {e!s}"), resp_json)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, f"Error Connecting to server. Details: {e!s}"
+                ),
+                resp_json,
+            )
 
         return self._process_response(r, action_result)
 
@@ -172,7 +191,13 @@ class GrrConnector(BaseConnector):
         try:
             csrf = s.get(self._base_url, verify=verify_cert).cookies["csrftoken"]
             headers = {"X-CSRFToken": csrf, "Referer": self._base_url}
-            r2 = s.post(url + "?strip_type_info=1", json=body, headers=headers, verify=verify_cert, timeout=DEFAULT_REQUEST_TIMEOUT)
+            r2 = s.post(
+                url + "?strip_type_info=1",
+                json=body,
+                headers=headers,
+                verify=verify_cert,
+                timeout=DEFAULT_REQUEST_TIMEOUT,
+            )
         except Exception as e:
             return action_result.set_status(phantom.APP_ERROR, GRR_ERR_SERVER_CONNECTION, e), None
 
@@ -185,7 +210,9 @@ class GrrConnector(BaseConnector):
 
         # Now we need to wait for the flow to finish
         flow_id = resp_json["flowId"]
-        ret_val = self._wait_for_flow(url + f"/{flow_id}?strip_type_info=1", s, action_result, verify_cert)
+        ret_val = self._wait_for_flow(
+            url + f"/{flow_id}?strip_type_info=1", s, action_result, verify_cert
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status(), None
 
@@ -228,7 +255,10 @@ class GrrConnector(BaseConnector):
 
         while True:
             if time.monotonic() >= deadline:
-                return action_result.set_status(phantom.APP_ERROR, f"Flow {flow_id} did not complete within {FLOW_WAIT_TIMEOUT} seconds")
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    f"Flow {flow_id} did not complete within {FLOW_WAIT_TIMEOUT} seconds",
+                )
             try:
                 r = s.get(address, verify=verify_cert, timeout=DEFAULT_REQUEST_TIMEOUT)
             except Exception as e:
@@ -298,15 +328,21 @@ class GrrConnector(BaseConnector):
         count = param.get("count", "")
 
         if count != "" and (str(count).isdigit() is False or int(count) == 0):
-            return action_result.set_status(phantom.APP_ERROR, GRR_INVALID_COUNT_MSG.format(param_name="count"))
+            return action_result.set_status(
+                phantom.APP_ERROR, GRR_INVALID_COUNT_MSG.format(param_name="count")
+            )
 
         if offset != "" and str(offset).isdigit() is False:
-            return action_result.set_status(phantom.APP_ERROR, GRR_INVALID_OFFSET_MSG.format(param_name="offset"))
+            return action_result.set_status(
+                phantom.APP_ERROR, GRR_INVALID_OFFSET_MSG.format(param_name="offset")
+            )
 
         params = {"offset": offset, "count": count}
 
         # make rest call
-        ret_val, response = self._make_rest_call("/api/v2/cron-jobs", action_result, params=params, headers=None)
+        ret_val, response = self._make_rest_call(
+            "/api/v2/cron-jobs", action_result, params=params, headers=None
+        )
 
         if phantom.is_fail(ret_val):
             # the call to the 3rd party device or service failed, action result should contain all the error details
@@ -321,7 +357,9 @@ class GrrConnector(BaseConnector):
 
         # Return success, no need to set the message, only the status
         # BaseConnector will create a textual message based off of the summary dictionary
-        self.save_progress(f"Action: {self.get_action_identifier()} - Status: {phantom.APP_SUCCESS}")
+        self.save_progress(
+            f"Action: {self.get_action_identifier()} - Status: {phantom.APP_SUCCESS}"
+        )
         return action_result.set_status(phantom.APP_SUCCESS, "Successfully retrieved cron jobs")
 
     def _handle_list_endpoints(self, param):
@@ -335,7 +373,9 @@ class GrrConnector(BaseConnector):
         params = {"count": 0}
 
         # make rest call
-        ret_val, response = self._make_rest_call("/api/v2/clients", action_result, params=params, headers=None)
+        ret_val, response = self._make_rest_call(
+            "/api/v2/clients", action_result, params=params, headers=None
+        )
 
         if phantom.is_fail(ret_val):
             # the call to the 3rd party device or service failed, action result should contain all the error details
@@ -354,7 +394,9 @@ class GrrConnector(BaseConnector):
 
         # Return success, no need to set the message, only the status
         # BaseConnector will create a textual message based off of the summary dictionary
-        self.save_progress(f"Action: {self.get_action_identifier()} - Status: {phantom.APP_SUCCESS}")
+        self.save_progress(
+            f"Action: {self.get_action_identifier()} - Status: {phantom.APP_SUCCESS}"
+        )
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _handle_list_connections(self, param):
@@ -379,7 +421,11 @@ class GrrConnector(BaseConnector):
             "flow": {
                 "args": {"@type": "type.googleapis.com/EmptyMessage"},
                 "name": "Netstat",
-                "runner_args": {"notify_to_user": False, "output_plugins": [], "priority": "HIGH_PRIORITY"},
+                "runner_args": {
+                    "notify_to_user": False,
+                    "output_plugins": [],
+                    "priority": "HIGH_PRIORITY",
+                },
             }
         }
 
@@ -397,7 +443,9 @@ class GrrConnector(BaseConnector):
         summary["flow_id"] = response.get("flowId", {})
 
         # make rest call to get results
-        ret_val, response = self._get_flow_result(endpoint + "/{}".format(response.get("flowId", {})), action_result)
+        ret_val, response = self._get_flow_result(
+            endpoint + "/{}".format(response.get("flowId", {})), action_result
+        )
 
         if phantom.is_fail(ret_val):
             # the call to the 3rd party device or service failed, action result should contain all the error details
@@ -410,7 +458,9 @@ class GrrConnector(BaseConnector):
 
         # Return success, no need to set the message, only the status
         # BaseConnector will create a textual message based off of the summary dictionary
-        return action_result.set_status(phantom.APP_SUCCESS, "Successfully retrieved netstat information")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Successfully retrieved netstat information"
+        )
 
     def _handle_get_hunts(self, param):
         # Implement the handler here
@@ -428,10 +478,14 @@ class GrrConnector(BaseConnector):
         active_within = param.get("active_within", "")
 
         if count != "" and (not str(count).isdigit() or int(count) == 0):
-            return action_result.set_status(phantom.APP_ERROR, GRR_INVALID_COUNT_MSG.format(param_name="count"))
+            return action_result.set_status(
+                phantom.APP_ERROR, GRR_INVALID_COUNT_MSG.format(param_name="count")
+            )
 
         if offset != "" and not str(offset).isdigit():
-            return action_result.set_status(phantom.APP_ERROR, GRR_INVALID_OFFSET_MSG.format(param_name="offset"))
+            return action_result.set_status(
+                phantom.APP_ERROR, GRR_INVALID_OFFSET_MSG.format(param_name="offset")
+            )
 
         params = {
             "offset": offset,
@@ -442,7 +496,9 @@ class GrrConnector(BaseConnector):
         }
 
         # make rest call
-        ret_val, response = self._make_rest_call("/api/v2/hunts", action_result, params=params, headers=None)
+        ret_val, response = self._make_rest_call(
+            "/api/v2/hunts", action_result, params=params, headers=None
+        )
 
         if phantom.is_fail(ret_val):
             # the call to the 3rd party device or service failed, action result should contain all the error details
@@ -461,7 +517,9 @@ class GrrConnector(BaseConnector):
 
         # Return success, no need to set the message, only the status
         # BaseConnector will create a textual message based off of the summary dictionary
-        self.save_progress(f"Action: {self.get_action_identifier()} - Status: {phantom.APP_SUCCESS}")
+        self.save_progress(
+            f"Action: {self.get_action_identifier()} - Status: {phantom.APP_SUCCESS}"
+        )
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _handle_get_system_info(self, param):
@@ -502,7 +560,9 @@ class GrrConnector(BaseConnector):
 
         # Return success, no need to set the message, only the status
         # BaseConnector will create a textual message based off of the summary dictionary
-        self.save_progress(f"Action: {self.get_action_identifier()} - Status: {phantom.APP_SUCCESS}")
+        self.save_progress(
+            f"Action: {self.get_action_identifier()} - Status: {phantom.APP_SUCCESS}"
+        )
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _handle_get_file_info(self, param):
@@ -530,7 +590,11 @@ class GrrConnector(BaseConnector):
             "flow": {
                 "args": {"paths": [file_path], "@type": "type.googleapis.com/FileFinderArgs"},
                 "name": "FileFinder",
-                "runner_args": {"notify_to_user": False, "output_plugins": [], "priority": "HIGH_PRIORITY"},
+                "runner_args": {
+                    "notify_to_user": False,
+                    "output_plugins": [],
+                    "priority": "HIGH_PRIORITY",
+                },
             }
         }
 
@@ -550,7 +614,9 @@ class GrrConnector(BaseConnector):
         summary["flow_id"] = response.get("flowId", {})
 
         # make rest call to get results
-        ret_val, response = self._get_flow_result(endpoint + "/{}".format(response.get("flowId", {})), action_result)
+        ret_val, response = self._get_flow_result(
+            endpoint + "/{}".format(response.get("flowId", {})), action_result
+        )
 
         if phantom.is_fail(ret_val):
             # the call to the 3rd party device or service failed, action result should contain all the error details
@@ -565,7 +631,9 @@ class GrrConnector(BaseConnector):
 
         # Return success, no need to set the message, only the status
         # BaseConnector will create a textual message based off of the summary dictionary
-        return action_result.set_status(phantom.APP_SUCCESS, "Successfully retrieved file information")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Successfully retrieved file information"
+        )
 
     def _handle_get_browser_cache(self, param):
         # Implement the handler here
@@ -584,7 +652,9 @@ class GrrConnector(BaseConnector):
             return action_result.set_status(phantom.APP_ERROR, str(exc))
         client_id = requests.compat.quote(client_id, safe="")
         regex = param[GRR_JSON_BROWSER_CACHE_REGEX]
-        users = [x.strip() for x in str(param[GRR_JSON_USERS]).split(",") if x.strip()]  # might need to format if multiple users
+        users = [
+            x.strip() for x in str(param[GRR_JSON_USERS]).split(",") if x.strip()
+        ]  # might need to format if multiple users
 
         check_chrome = str(param.get("check_chrome", True)).lower() == "true"
         check_firefox = str(param.get("check_firefox", True)).lower() == "true"
@@ -624,7 +694,9 @@ class GrrConnector(BaseConnector):
 
         # Return success, no need to set the message, only the status
         # BaseConnector will create a textual message based off of the summary dictionary
-        return action_result.set_status(phantom.APP_SUCCESS, "Successfully retrieved browser cache information")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Successfully retrieved browser cache information"
+        )
 
     def handle_action(self, param):
         ret_val = phantom.APP_SUCCESS
@@ -690,7 +762,9 @@ if __name__ == "__main__":
     argparser.add_argument("input_test_json", help="Input Test JSON file")
     argparser.add_argument("-u", "--username", help="username", required=False)
     argparser.add_argument("-p", "--password", help="password", required=False)
-    argparser.add_argument("-v", "--verify", action="store_true", help="verify", required=False, default=False)
+    argparser.add_argument(
+        "-v", "--verify", action="store_true", help="verify", required=False, default=False
+    )
 
     args = argparser.parse_args()
     session_id = None
@@ -723,7 +797,13 @@ if __name__ == "__main__":
             headers["Referer"] = login_url
 
             print("Logging into Platform to get the session id")
-            r2 = requests.post(login_url, verify=verify, data=data, headers=headers, timeout=DEFAULT_REQUEST_TIMEOUT)
+            r2 = requests.post(
+                login_url,
+                verify=verify,
+                data=data,
+                headers=headers,
+                timeout=DEFAULT_REQUEST_TIMEOUT,
+            )
             session_id = r2.cookies["sessionid"]
         except Exception as e:
             print(f"Unable to get session id from the platform. Error: {e}")

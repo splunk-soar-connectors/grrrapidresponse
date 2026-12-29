@@ -23,7 +23,15 @@ class ValidateClientIdTest(unittest.TestCase):
                 self.assertEqual(validate_client_id(value), value)
 
     def test_rejects_non_grr_values(self):
-        invalid_values = (".", "..", "../config", "C.0123456789abcde", "C.0123456789abcdef0", "c.0123456789abcdef", "C.0123456789abcdeg")
+        invalid_values = (
+            ".",
+            "..",
+            "../config",
+            "C.0123456789abcde",
+            "C.0123456789abcdef0",
+            "c.0123456789abcdef",
+            "C.0123456789abcdeg",
+        )
         for value in invalid_values:
             with self.subTest(value=value), self.assertRaises(ValueError):
                 validate_client_id(value)

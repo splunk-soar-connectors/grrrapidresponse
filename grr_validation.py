@@ -13,7 +13,6 @@
 # limitations under the License.
 import re
 
-
 GRR_CLIENT_ID_PATTERN = re.compile(r"C\.[0-9a-fA-F]{16}\Z")
 
 

@@ -26,7 +26,7 @@ from phantom.action_result import ActionResult
 from phantom.base_connector import BaseConnector
 
 # Usage of the consts file is recommended
-from grr_consts import *
+import grr_consts as consts
 from grr_validation import validate_client_id
 
 
@@ -156,10 +156,13 @@ class GrrConnector(BaseConnector):
         try:
             r = request_func(
                 url,
-                auth=(config[GRR_JSON_USERNAME], config[GRR_JSON_PASSWORD]),  # basic authentication
+                auth=(
+                    config[consts.GRR_JSON_USERNAME],
+                    config[consts.GRR_JSON_PASSWORD],
+                ),  # basic authentication
                 data=data,
                 headers=headers,
-                verify=config.get(GRR_JSON_VERIFY_SERVER_CERT, True),
+                verify=config.get(consts.GRR_JSON_VERIFY_SERVER_CERT, True),
                 params=params,
             )
         except Exception as e:
@@ -183,8 +186,8 @@ class GrrConnector(BaseConnector):
 
         config = self.get_config()
         url = self._base_url + endpoint
-        auth = (config[GRR_JSON_USERNAME], config[GRR_JSON_PASSWORD])
-        verify_cert = config.get(GRR_JSON_VERIFY_SERVER_CERT, True)
+        auth = (config[consts.GRR_JSON_USERNAME], config[consts.GRR_JSON_PASSWORD])
+        verify_cert = config.get(consts.GRR_JSON_VERIFY_SERVER_CERT, True)
         s = requests.Session()
         s.auth = auth
 
@@ -196,10 +199,12 @@ class GrrConnector(BaseConnector):
                 json=body,
                 headers=headers,
                 verify=verify_cert,
-                timeout=DEFAULT_REQUEST_TIMEOUT,
+                timeout=consts.DEFAULT_REQUEST_TIMEOUT,
             )
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, GRR_ERR_SERVER_CONNECTION, e), None
+            return action_result.set_status(
+                phantom.APP_ERROR, consts.GRR_ERR_SERVER_CONNECTION, e
+            ), None
 
         ret_val, resp_json = self._verify_response(r2, action_result)
         if phantom.is_fail(ret_val):
@@ -217,9 +222,13 @@ class GrrConnector(BaseConnector):
             return action_result.get_status(), None
 
         try:
-            r = s.get(url + f"/{flow_id}", verify=verify_cert, timeout=DEFAULT_REQUEST_TIMEOUT)
+            r = s.get(
+                url + f"/{flow_id}", verify=verify_cert, timeout=consts.DEFAULT_REQUEST_TIMEOUT
+            )
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, GRR_ERR_SERVER_CONNECTION, e), None
+            return action_result.set_status(
+                phantom.APP_ERROR, consts.GRR_ERR_SERVER_CONNECTION, e
+            ), None
 
         ret_val, resp_json = self._verify_response(r, action_result)
         if phantom.is_fail(ret_val):
@@ -237,32 +246,36 @@ class GrrConnector(BaseConnector):
                 resp_json = json.loads(resp_json)
                 message = message.format(r.status_code, resp_json.get("message", r.reason))
             except Exception as e:
-                return action_result.set_status(phantom.APP_ERROR, GRR_ERR_JSON_PARSE, e), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, consts.GRR_ERR_JSON_PARSE, e
+                ), None
 
             return action_result.set_status(phantom.APP_ERROR, message), None
 
         try:
             resp_json = json.loads(r.text.splitlines()[1])
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, GRR_ERR_JSON_PARSE, e), None
+            return action_result.set_status(phantom.APP_ERROR, consts.GRR_ERR_JSON_PARSE, e), None
 
         return phantom.APP_SUCCESS, resp_json
 
     def _wait_for_flow(self, address, s, action_result, verify_cert=False):
         self.save_progress("Waiting for flow to complete")
         flow_id = address.rsplit("/", 1)[-1].split("?", 1)[0]
-        deadline = time.monotonic() + FLOW_WAIT_TIMEOUT
+        deadline = time.monotonic() + consts.FLOW_WAIT_TIMEOUT
 
         while True:
             if time.monotonic() >= deadline:
                 return action_result.set_status(
                     phantom.APP_ERROR,
-                    f"Flow {flow_id} did not complete within {FLOW_WAIT_TIMEOUT} seconds",
+                    f"Flow {flow_id} did not complete within {consts.FLOW_WAIT_TIMEOUT} seconds",
                 )
             try:
-                r = s.get(address, verify=verify_cert, timeout=DEFAULT_REQUEST_TIMEOUT)
+                r = s.get(address, verify=verify_cert, timeout=consts.DEFAULT_REQUEST_TIMEOUT)
             except Exception as e:
-                return action_result.set_status(phantom.APP_ERROR, GRR_ERR_SERVER_CONNECTION, e)
+                return action_result.set_status(
+                    phantom.APP_ERROR, consts.GRR_ERR_SERVER_CONNECTION, e
+                )
             ret_val, resp_json = self._verify_response(r, action_result)
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
@@ -329,12 +342,12 @@ class GrrConnector(BaseConnector):
 
         if count != "" and (str(count).isdigit() is False or int(count) == 0):
             return action_result.set_status(
-                phantom.APP_ERROR, GRR_INVALID_COUNT_MSG.format(param_name="count")
+                phantom.APP_ERROR, consts.GRR_INVALID_COUNT_MSG.format(param_name="count")
             )
 
         if offset != "" and str(offset).isdigit() is False:
             return action_result.set_status(
-                phantom.APP_ERROR, GRR_INVALID_OFFSET_MSG.format(param_name="offset")
+                phantom.APP_ERROR, consts.GRR_INVALID_OFFSET_MSG.format(param_name="offset")
             )
 
         params = {"offset": offset, "count": count}
@@ -409,7 +422,7 @@ class GrrConnector(BaseConnector):
 
         # Required values can be accessed directly
         try:
-            client_id = validate_client_id(param[GRR_JSON_CLIENT_ID])
+            client_id = validate_client_id(param[consts.GRR_JSON_CLIENT_ID])
         except ValueError as exc:
             return action_result.set_status(phantom.APP_ERROR, str(exc))
         client_id = requests.compat.quote(client_id, safe="")
@@ -479,12 +492,12 @@ class GrrConnector(BaseConnector):
 
         if count != "" and (not str(count).isdigit() or int(count) == 0):
             return action_result.set_status(
-                phantom.APP_ERROR, GRR_INVALID_COUNT_MSG.format(param_name="count")
+                phantom.APP_ERROR, consts.GRR_INVALID_COUNT_MSG.format(param_name="count")
             )
 
         if offset != "" and not str(offset).isdigit():
             return action_result.set_status(
-                phantom.APP_ERROR, GRR_INVALID_OFFSET_MSG.format(param_name="offset")
+                phantom.APP_ERROR, consts.GRR_INVALID_OFFSET_MSG.format(param_name="offset")
             )
 
         params = {
@@ -534,7 +547,7 @@ class GrrConnector(BaseConnector):
 
         # Required values can be accessed directly
         try:
-            client_id = validate_client_id(param[GRR_JSON_CLIENT_ID])
+            client_id = validate_client_id(param[consts.GRR_JSON_CLIENT_ID])
         except ValueError as exc:
             return action_result.set_status(phantom.APP_ERROR, str(exc))
         client_id = requests.compat.quote(client_id, safe="")
@@ -577,11 +590,11 @@ class GrrConnector(BaseConnector):
 
         # Required values can be accessed directly
         try:
-            client_id = validate_client_id(param[GRR_JSON_CLIENT_ID])
+            client_id = validate_client_id(param[consts.GRR_JSON_CLIENT_ID])
         except ValueError as exc:
             return action_result.set_status(phantom.APP_ERROR, str(exc))
         client_id = requests.compat.quote(client_id, safe="")
-        file_path = param[GRR_JSON_FILE_PATH]
+        file_path = param[consts.GRR_JSON_FILE_PATH]
 
         endpoint = f"/api/v2/clients/{client_id}/flows"
 
@@ -647,13 +660,13 @@ class GrrConnector(BaseConnector):
 
         # Required values can be accessed directly
         try:
-            client_id = validate_client_id(param[GRR_JSON_CLIENT_ID])
+            client_id = validate_client_id(param[consts.GRR_JSON_CLIENT_ID])
         except ValueError as exc:
             return action_result.set_status(phantom.APP_ERROR, str(exc))
         client_id = requests.compat.quote(client_id, safe="")
-        regex = param[GRR_JSON_BROWSER_CACHE_REGEX]
+        regex = param[consts.GRR_JSON_BROWSER_CACHE_REGEX]
         users = [
-            x.strip() for x in str(param[GRR_JSON_USERS]).split(",") if x.strip()
+            x.strip() for x in str(param[consts.GRR_JSON_USERS]).split(",") if x.strip()
         ]  # might need to format if multiple users
 
         check_chrome = str(param.get("check_chrome", True)).lower() == "true"
@@ -784,7 +797,7 @@ if __name__ == "__main__":
             login_url = GrrConnector._get_phantom_base_url() + "/login"
 
             print("Accessing the Login page")
-            r = requests.get(login_url, verify=verify, timeout=DEFAULT_REQUEST_TIMEOUT)
+            r = requests.get(login_url, verify=verify, timeout=consts.DEFAULT_REQUEST_TIMEOUT)
             csrftoken = r.cookies["csrftoken"]
 
             data = dict()
@@ -802,7 +815,7 @@ if __name__ == "__main__":
                 verify=verify,
                 data=data,
                 headers=headers,
-                timeout=DEFAULT_REQUEST_TIMEOUT,
+                timeout=consts.DEFAULT_REQUEST_TIMEOUT,
             )
             session_id = r2.cookies["sessionid"]
         except Exception as e:

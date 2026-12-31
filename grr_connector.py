@@ -316,7 +316,7 @@ class GrrConnector(BaseConnector):
         self.save_progress("Testing by sending request to /api/v2/clients")
 
         # make rest call
-        ret_val, response = self._make_rest_call("/api/v2/clients", action_result)
+        ret_val, _response = self._make_rest_call("/api/v2/clients", action_result)
 
         if phantom.is_fail(ret_val):
             # the call to the 3rd party device or service failed, action result should contain all the error details

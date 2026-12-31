@@ -14,13 +14,13 @@
     "utctime_updated": "2026-08-04T00:10:05.427571Z",
     "package_name": "phantom_grr",
     "main_module": "grr_connector.py",
-    "min_phantom_version": "5.2.0",
+    "min_phantom_version": "7.0.0",
     "fips_compliant": true,
     "latest_tested_versions": [
         "On-prem, GRR Rapid Response v3.2.0.1"
     ],
     "app_wizard_version": "1.0.0",
-    "python_version": "3.9, 3.13",
+    "python_version": "3.13",
     "configuration": {
         "username": {
             "description": "Username",
@@ -2178,9 +2178,6 @@
             "versions": "EQ(*)"
         }
     ],
-    "pip39_dependencies": {
-        "wheel": []
-    },
     "pip313_dependencies": {
         "wheel": []
     }

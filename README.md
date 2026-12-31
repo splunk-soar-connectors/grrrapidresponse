@@ -4,7 +4,7 @@ Publisher: Splunk <br>
 Connector Version: 3.0.1 <br>
 Product Vendor: Google <br>
 Product Name: GRR Rapid Response <br>
-Minimum Product Version: 5.2.0
+Minimum Product Version: 7.0.0
 
 This app implements various investigative actions from the GRR API
 

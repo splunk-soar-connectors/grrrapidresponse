@@ -1,4 +1,4 @@
-# File: grr_connector.py
+# This source file is grr_connector.py.
 #
 # Copyright (c) 2018-2026 Splunk Inc.
 #

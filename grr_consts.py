@@ -1,4 +1,4 @@
-# File: grr_consts.py
+# This source file is grr_consts.py.
 #
 # Copyright (c) 2018-2026 Splunk Inc.
 #

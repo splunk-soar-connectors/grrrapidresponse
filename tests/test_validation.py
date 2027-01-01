@@ -20,7 +20,7 @@ class ValidateClientIdTest(unittest.TestCase):
     def test_accepts_grr_grammar(self):
         for value in ("C.0123456789abcdef", "C.ABCDEF0123456789"):
             with self.subTest(value=value):
-                self.assertEqual(validate_client_id(value), value)
+                assert validate_client_id(value) == value
 
     def test_rejects_non_grr_values(self):
         invalid_values = (
